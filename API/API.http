@@ -91,19 +91,27 @@ POST {{host}}/min/tickets/1/reabrir
 GET {{host}}/min/clientes/1
 
 ### ===== SEGURIDAD =====
-### Login como Admin (devuelve el token). Cambie la password por la de Semilla:ClaveInicial.
+### Login como Admin (devuelve el token).
+### {{clave}} sale de API/http-client.private.env.json (entorno "dev"), que no se sube al repositorio.
 # @name loginAdmin
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
-{ "correo": "admin@soporte.local", "password": "Soporte2026!" }
+{ "correo": "admin@soporte.local", "password": "{{clave}}" }
 
 ### Login como Agente
 # @name loginAgente
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
-{ "correo": "agente@soporte.local", "password": "Soporte2026!" }
+{ "correo": "agente@soporte.local", "password": "{{clave}}" }
+
+### Login como Supervisor
+# @name loginSupervisor
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "supervisor@soporte.local", "password": "{{clave}}" }
 
 ### Password incorrecta: 401 con el mismo mensaje que un correo inexistente
 POST {{host}}/api/auth/login
@@ -121,3 +129,33 @@ Authorization: Bearer {{loginAdmin.response.body.$.token}}
 ### Borrar cliente con token de Agente: 403. Con el de Admin: 204 (o 404/409 según el cliente).
 DELETE {{host}}/api/clientes/1
 Authorization: Bearer {{loginAgente.response.body.$.token}}
+
+### ===== PRÁCTICA 4: PUT /api/clientes/1 por rol =====
+### Ejecute antes los tres logins (Admin, Agente y Supervisor) para tener los tokens.
+
+### 1) Sin token: 401
+PUT {{host}}/api/clientes/1
+Content-Type: application/json
+
+{ "nombre": "Ana Pérez", "correo": "ana@ejemplo.com", "telefono": "88880001", "empresa": "Café Aurora" }
+
+### 2) Con token de Agente: 403
+PUT {{host}}/api/clientes/1
+Authorization: Bearer {{loginAgente.response.body.$.token}}
+Content-Type: application/json
+
+{ "nombre": "Ana Pérez", "correo": "ana@ejemplo.com", "telefono": "88880001", "empresa": "Café Aurora" }
+
+### 3) Con token de Supervisor: 204
+PUT {{host}}/api/clientes/1
+Authorization: Bearer {{loginSupervisor.response.body.$.token}}
+Content-Type: application/json
+
+{ "nombre": "Ana Pérez", "correo": "ana@ejemplo.com", "telefono": "88880001", "empresa": "Café Aurora" }
+
+### 4) Con token de Admin: 204
+PUT {{host}}/api/clientes/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{ "nombre": "Ana Pérez", "correo": "ana@ejemplo.com", "telefono": "88880001", "empresa": "Café Aurora" }

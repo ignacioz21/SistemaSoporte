@@ -6,3 +6,7 @@ appsettings.Development.json
 
 # Perfiles de publicación de Azure (traen el id de la suscripción y nombres de recursos)
 **/Properties/PublishProfiles/
+
+# Clave de los usuarios de la semilla para API.http (entorno "dev" de Rider)
+http-client.private.env.json
+.idea/
