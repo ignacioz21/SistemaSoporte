@@ -1,7 +1,7 @@
 # Práctica 4: Pruebas y seguridad del API
 
 **Curso:** SC-701 Programación Avanzada Web (.NET)
-**Estudiante:** <su nombre>
+**Estudiante:** Andres Martinez
 **Rama:** `practica4`
 
 ## Resumen de lo entregado
