@@ -21,15 +21,9 @@ public class SemillaDatos
 
     public SemillaDatos(SistemaSoporteContexto ctx) => _ctx = ctx;
 
-    /// <summary>Crea un Admin y un Agente de demostración. Idempotente: si ya hay usuarios no toca nada.</summary>
+    /// <summary>Crea Admin, Agente y Supervisor de demostración. Idempotente por correo: solo crea los que falten.</summary>
     private async Task SembrarUsuariosAsync(string? clave, CancellationToken ct)
     {
-        if (await _ctx.Usuarios.AnyAsync(ct))
-        {
-            Console.WriteLine("La base ya tiene usuarios. No se agregó ninguno.");
-            return;
-        }
-
         if (string.IsNullOrWhiteSpace(clave) || clave.Length < 8)
         {
             Console.WriteLine("No se crearon usuarios: falta Semilla:ClaveInicial (mínimo 8 caracteres). " +
@@ -38,12 +32,39 @@ public class SemillaDatos
         }
 
         // Correos en minúscula: AutenticacionFlujo normaliza el correo del login con ToLowerInvariant.
-        _ctx.Usuarios.AddRange(
-            new Usuario { Correo = "admin@soporte.local", Nombre = "Administrador", ClaveHash = HasherPassword.Hashear(clave), Rol = RolUsuario.Admin },
-            new Usuario { Correo = "agente@soporte.local", Nombre = "Agente de soporte", ClaveHash = HasherPassword.Hashear(clave), Rol = RolUsuario.Agente });
+        var deseados = new[]
+        {
+            (Correo: "admin@soporte.local",      Nombre: "Administrador",     Rol: RolUsuario.Admin),
+            (Correo: "agente@soporte.local",     Nombre: "Agente de soporte", Rol: RolUsuario.Agente),
+            (Correo: "supervisor@soporte.local", Nombre: "Supervisor",        Rol: RolUsuario.Supervisor)
+        };
+
+        var creados = new List<string>();
+
+        foreach (var d in deseados)
+        {
+            // Si ya existe un usuario con este correo, no se toca.
+            if (await _ctx.Usuarios.AnyAsync(u => u.Correo == d.Correo, ct))
+                continue;
+
+            _ctx.Usuarios.Add(new Usuario
+            {
+                Correo = d.Correo,
+                Nombre = d.Nombre,
+                ClaveHash = HasherPassword.Hashear(clave),
+                Rol = d.Rol
+            });
+            creados.Add($"{d.Correo} ({d.Rol})");
+        }
+
+        if (creados.Count == 0)
+        {
+            Console.WriteLine("Todos los usuarios de la semilla ya existían. No se agregó ninguno.");
+            return;
+        }
 
         await _ctx.SaveChangesAsync(ct);
-        Console.WriteLine("Usuarios creados: admin@soporte.local (Admin) y agente@soporte.local (Agente).");
+        Console.WriteLine("Usuarios creados: " + string.Join(", ", creados));
     }
 
     /// <param name="confirmado">true si se pasó --yes (no pregunta).</param>
